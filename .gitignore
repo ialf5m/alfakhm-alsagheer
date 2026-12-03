@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build output and binaries
+/build/
+/dist/
+/work/
+/outputs/
+*.spec
+*.exe
+
+# User-specific data and logs
+/settings.json
+/chat_history.json
+/sessions.jsonl
+/stats.json
+/error.log
+*.log
+.env
+.env.*
+*.db
+*.sqlite*
+
+# Local AI models and downloaded runtimes
+/runtime/
+/models/
+*.gguf
+
+# Local screenshots and source sheets (final runtime sprites are in assets/)
+/docs/arabic-test.png
+/docs/character-sheet*.png
+/docs/contact-faces.png
+/docs/sheets/
+/docs/shots/
