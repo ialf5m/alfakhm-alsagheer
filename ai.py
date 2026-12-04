@@ -9,9 +9,6 @@ import datetime
 import brain
 import local_ai
 
-MAX_HISTORY = 12
-
-
 def provider(settings):
     """لأغراض العرض: كل شيء محلي الآن."""
     return 'local'
@@ -93,14 +90,13 @@ class History:
         if isinstance(data, list):
             self.messages = [m for m in data
                              if isinstance(m, dict) and m.get('role') in ('user', 'assistant')
-                             and isinstance(m.get('content'), str)][-MAX_HISTORY:]
+                             and isinstance(m.get('content'), str)]
 
     def save(self):
-        brain.save_json(self.path, self.messages[-MAX_HISTORY:])
+        brain.save_json(self.path, self.messages)
 
     def add(self, role, content):
         self.messages.append({'role': role, 'content': content})
-        self.messages = self.messages[-MAX_HISTORY:]
         self.save()
 
     def clear(self):
@@ -108,16 +104,28 @@ class History:
         self.save()
 
     def payload(self, settings, stats=None):
-        """سياق قصير يناسب الموديلات المحلية الصغيرة (بدون تجاوز النافذة)."""
+        """يمرر أحدث الرسائل التي تلائم نافذة الموديل المحلي."""
         msgs = [{'role': 'system', 'content': system_prompt(settings, stats)}]
-        text_budget = 4200
+        try:
+            model_ctx = int(local_ai.preset(settings.get('ai_model_key'))['ctx'])
+        except Exception:
+            model_ctx = 3072
+        # نترك مساحة لرسالة النظام والرد، ثم نختار أكبر قدر ممكن من السياق الحديث.
+        token_budget = max(512, model_ctx - int(local_ai.MAX_OUTPUT_TOKENS) - 512)
+        text_budget = int(token_budget * 1.6)
         picked = []
-        for m in reversed(self.messages[-6:]):
+        for m in reversed(self.messages):
             size = len(str(m.get('content') or ''))
             if picked and size > text_budget:
                 break
-            text_budget -= size
+            if size > text_budget:
+                # لا نرسل طلبًا يتجاوز ما يتسع له الموديل، مع إبقاء نصه كاملًا في السجل.
+                m = dict(m, content=str(m.get('content') or '')[-max(1, text_budget):])
+                size = len(m['content'])
+            text_budget = max(0, text_budget - size)
             picked.append(m)
+            if text_budget <= 0:
+                break
         picked.reverse()
         msgs.extend(picked)
         return msgs

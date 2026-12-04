@@ -321,7 +321,9 @@ class SettingsWindow:
         self._check(f, 'تفعيل المحادثة الذكية المحلية', self.v_ai).pack(anchor='e', pady=(0, 4))
         tk.Label(f, text='يعمل بالكامل على جهازك: بدون إنترنت وبدون حساب وبدون مفتاح API. '
                          'يُلزَم البرنامج بالعناوين المحلية فقط (127.0.0.1 / localhost). '
-                         'ينزل المحرك والموديل مرة واحدة (0.5–2.6GB حسب اختيارك) ثم يعمل دائمًا.',
+                         'ينزل المحرك والموديل مرة واحدة (0.5–2.6GB حسب اختيارك) ثم يعمل دائمًا. '
+                         'اسأل عن مواضيع عامة، وعدد الرسائل غير محدود؛ يحتفظ البرنامج بالسجل كاملًا، '
+                         'بينما يرسل للموديل أحدث ما يتسع له سياقه.',
                  bg=core.BG, fg=core.MUTED, font=(core.FONT, 9), anchor='e',
                  justify='right', wraplength=560).pack(fill='x', pady=(0, 6))
 
@@ -422,6 +424,15 @@ class SettingsWindow:
                     'المطوّر والمالك: ' + core.DEV):
             tk.Label(f, text=txt, bg=core.BG, fg=core.TXT, font=(core.FONT, 11),
                      anchor='e').pack(fill='x', pady=2)
+
+        try:
+            from PIL import Image, ImageTk
+            logo = Image.open(os.path.join(core.ASSETS, 'alf5m-logo.png')).convert('RGBA')
+            logo.thumbnail((250, 150), Image.Resampling.LANCZOS)
+            self.about_logo = ImageTk.PhotoImage(logo)
+            tk.Label(f, image=self.about_logo, bg=core.BG).pack(anchor='center', pady=9)
+        except Exception:
+            self.about_logo = None
 
         self._section(f, 'مسارات')
         for label, path in (('مجلد التطبيق', core.BASE),

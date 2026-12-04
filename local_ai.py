@@ -92,7 +92,7 @@ DEFAULT_OLLAMA_BASE = 'http://127.0.0.1:11434/v1'
 DEFAULT_SERVER_BASE = 'http://127.0.0.1:1234/v1'
 DEFAULT_OLLAMA_MODEL = 'qwen2.5:3b'
 
-MAX_OUTPUT_TOKENS = 320
+MAX_OUTPUT_TOKENS = 1024
 START_TIMEOUT = 150          # ثواني انتظار تحميل الموديل أول مرة
 CHAT_TIMEOUT = 120
 _LOCAL_HOSTS = ('127.0.0.1', 'localhost', '::1', '0.0.0.0')

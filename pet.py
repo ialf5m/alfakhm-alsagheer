@@ -7,6 +7,7 @@ import random
 import queue
 import shutil
 import datetime
+import uuid
 import threading
 import traceback
 import webbrowser
@@ -18,6 +19,7 @@ import coach
 import winapi
 import ai
 import local_ai
+import planner
 
 try:
     import tkinter as tk
@@ -437,6 +439,13 @@ class Panel:
         self.ai_lbl = tk.Label(head, text='محلي', bg=BG3, fg=GREEN_L,
                                font=(FONT, 9, 'bold'), padx=10, pady=5)
         self.ai_lbl.pack(side='left')
+        try:
+            logo = Image.open(os.path.join(core.ASSETS, 'alf5m-logo.png')).convert('RGBA')
+            logo.thumbnail((104, 58), RES)
+            self.logo_photo = ImageTk.PhotoImage(logo)
+            tk.Label(head, image=self.logo_photo, bg=BG2).pack(side='left', padx=(7, 0))
+        except Exception:
+            self.logo_photo = None
 
         self.log = tk.Text(w, width=52, height=16, bg=BG2, fg=TXT, bd=0, wrap='word',
                            font=(FONT, 11), padx=14, pady=12, state='disabled',
@@ -461,6 +470,11 @@ class Panel:
                       activeforeground='white', relief='flat', bd=0,
                       padx=10, pady=5, font=(FONT, 9, 'bold'),
                       cursor='hand2').pack(side='right', padx=2)
+        tk.Button(quick, text='المهام والتقويم', command=pet.open_planner,
+                  bg=BG3, fg=GREEN_L, activebackground=GREEN_D,
+                  activeforeground='white', relief='flat', bd=0,
+                  padx=10, pady=5, font=(FONT, 9, 'bold'),
+                  cursor='hand2').pack(side='right', padx=2)
 
         row = tk.Frame(w, bg=BG)
         row.pack(fill='x', padx=12, pady=(0, 4))
@@ -487,8 +501,14 @@ class Panel:
                   activebackground=BG3, relief='flat', bd=0, padx=8, pady=3,
                   font=(FONT, 8, 'bold'), cursor='hand2').pack(side='left')
 
-        self.add('bot', 'هلا! تقدر تكلمني عن مواضيع مختلفة، أو أساعدك بالمذاكرة '
-                        'والتنظيم.\nاكتب سؤالك هنا، أو أمرًا مثل «مؤقت 25».')
+        if self.pet.ai_history.messages:
+            for message in self.pet.ai_history.messages:
+                self.add('me' if message.get('role') == 'user' else 'bot',
+                         message.get('content', ''))
+        else:
+            self.add('bot', 'هلا! اسألني عن أي موضوع بعد تهيئة الذكاء الاصطناعي المحلي؛ '
+                            'عدد الرسائل غير محدود. أقدر أساعدك بالمذاكرة والتنظيم أيضًا.\n'
+                            'اكتب سؤالك هنا، أو أمرًا مثل «مؤقت 25».')
 
     def _clear_placeholder(self, _event=None):
         if self.entry.get() == 'اكتب رسالتك أو أمرك هنا...':
@@ -685,6 +705,7 @@ class Pet:
 
         self.bubble = Bubble(self)
         self.panel = Panel(self)
+        self.planner_window = None
         self.timer_overlay = TimerOverlay(self)
         self.settings = None
 
@@ -738,6 +759,7 @@ class Pet:
                                 activebackground=GREEN_D, activeforeground='white',
                                 bd=0, font=(FONT, 10))
         m.add_command(label='لوحة الأوامر', command=self.panel.show)
+        m.add_command(label='المهام والتقويم والمكافآت', command=self.open_planner)
         m.add_command(label='الإعدادات', command=self.open_settings)
         m.add_separator()
         m.add_command(label='ابدأ مؤقت مذاكرة', command=lambda: self.handle('مؤقت'))
@@ -774,6 +796,17 @@ class Pet:
         from settings_window import SettingsWindow
         self.settings = SettingsWindow(self)
         self.settings.show()
+
+    def open_planner(self):
+        if self.planner_window is not None:
+            try:
+                self.planner_window.show()
+                return
+            except Exception:
+                self.planner_window = None
+        from planner_window import PlannerWindow
+        self.planner_window = PlannerWindow(self)
+        self.planner_window.show()
 
     # -------------------------------------------------------------- صور
     def _clean_alpha(self, im):
@@ -1176,12 +1209,22 @@ class Pet:
         if prev == 'focus':
             brain.add_minutes(core.DATA_DIR, total // 60)
             self.sessions_done += 1
+            focus_minutes = max(1, total // 60)
+            awarded, progress = planner.award_study_session(
+                core.DATA_DIR, uuid.uuid4().hex, focus_minutes)
+            points = focus_minutes if awarded else 0
+            if self.planner_window is not None:
+                try:
+                    self.planner_window.refresh_rewards()
+                except Exception:
+                    pass
             need = int(self.S.get('sessions_before_long_break', 4))
             long_due = need > 0 and self.sessions_done % need == 0
             choices = [('استراحة', lambda: self.start_break(long=long_due)),
                        ('جولة ثانية', lambda: self.start_focus(focus_min)),
                        ('خلاص', None)]
-            self.say('خلص الوقت! برافو عليك', 'laugh', choices, timeout=None)
+            self.say('خلص الوقت! برافو عليك، حصلت %d نقطة ومجموعك %d.' %
+                     (points, progress['xp']), 'laugh', choices, timeout=None)
         elif prev == 'break':
             self.say('خلصت الاستراحة، يلا نرجع نذاكر', 'serious',
                      [('ابدأ جولة', lambda: self.start_focus(focus_min)),
@@ -1386,10 +1429,10 @@ class Pet:
             self.ai_chat(text)
             return
         reply = coach.respond(text, self.coach_context())
-        if self.S.get('ai_enabled') and not self._ai_hint_shown:
+        if not self._ai_hint_shown:
             self._ai_hint_shown = True
-            reply += ('\n\nللمحادثة الذكية: الإعدادات ← الذكاء الاصطناعي '
-                      '← «تهيئة المحرك المحلي» (مرة واحدة).')
+            reply += ('\n\nللأسئلة العامة، فعّل الذكاء الاصطناعي المحلي من الإعدادات '
+                      'ثم اضغط «تهيئة المحرك المحلي» مرة واحدة.')
         self.reply(reply, 'serious')
 
     def ai_available(self):

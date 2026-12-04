@@ -7,7 +7,7 @@ import datetime
 APP_NAME = 'الفخم الصغير'
 APP_NAME_EN = 'Alfakhm AlSagheer'
 APP_ID = 'AlfakhmAlSagheer'
-VERSION = '4.6.1'
+VERSION = '4.7.0'
 DEV = 'Alf5mDev'
 WALK_COUNT = 26
 WALK_CYCLE_SECONDS = 1.04

@@ -49,6 +49,18 @@ class TestAILocal(unittest.TestCase):
             with open(path, encoding='utf-8') as f:
                 self.assertEqual(json.load(f), [])
 
+    def test_history_has_no_message_count_cap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'chat_history.json')
+            history = ai.History(path)
+            for i in range(40):
+                history.add('user' if i % 2 == 0 else 'assistant', 'رسالة %d' % i)
+            loaded = ai.History(path)
+            self.assertEqual(len(loaded.messages), 40)
+            payload = loaded.payload({'ai_model_key': 'qwen2.5-3b'}, {})
+            self.assertEqual(len(payload), 41)
+            self.assertEqual(payload[-1]['content'], 'رسالة 39')
+
     def test_chat_delegates_to_local_engine_with_context(self):
         from unittest import mock
         ctx = {'mode': 'focus'}
