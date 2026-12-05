@@ -61,6 +61,15 @@ class SettingsWindow:
                           fieldbackground=[('readonly', core.BG2)],
                           foreground=[('readonly', core.TXT)],
                           background=[('active', core.GREEN_D)])
+            self._ttk.configure('Dark.TCheckbutton', background=core.BG,
+                                foreground=core.TXT, font=(core.FONT, 11),
+                                padding=(5, 5), focuscolor=core.BG,
+                                indicatorcolor=core.BG3)
+            self._ttk.map('Dark.TCheckbutton',
+                          background=[('active', core.BG)],
+                          foreground=[('active', core.GREEN_L)],
+                          indicatorcolor=[('selected', core.GREEN),
+                                          ('!selected', core.BG3)])
         except Exception:
             pass
 
@@ -69,6 +78,14 @@ class SettingsWindow:
         head.pack(fill='x', padx=18, pady=(14, 4))
         tk.Label(head, text='الإعدادات', bg=core.BG, fg=core.GREEN_L,
                  font=(core.FONT, 18, 'bold')).pack(side='right')
+        try:
+            from PIL import Image, ImageTk
+            brand = Image.open(os.path.join(core.ASSETS, 'alf5m-logo.png')).convert('RGBA')
+            brand.thumbnail((76, 48), Image.Resampling.LANCZOS)
+            self.header_logo = ImageTk.PhotoImage(brand)
+            tk.Label(head, image=self.header_logo, bg=core.BG).pack(side='right', padx=10)
+        except Exception:
+            self.header_logo = None
         tk.Label(head, text=core.APP_NAME + '  v' + core.VERSION, bg=core.BG,
                  fg=core.MUTED, font=(core.FONT, 9)).pack(side='left')
 
@@ -149,11 +166,8 @@ class SettingsWindow:
         return e
 
     def _check(self, parent, text, var):
-        return tk.Checkbutton(parent, text=text, variable=var, bg=core.BG,
-                              fg=core.TXT, selectcolor=core.BG2,
-                              activebackground=core.BG, activeforeground=core.GREEN_L,
-                              font=(core.FONT, 11), anchor='e', bd=0,
-                              highlightthickness=0, cursor='hand2')
+        return ttk.Checkbutton(parent, text=text, variable=var,
+                               style='Dark.TCheckbutton', cursor='hand2')
 
     def _text(self, parent, value, height=4):
         t = tk.Text(parent, height=height, bg=core.BG2, fg=core.TXT, bd=0,
@@ -913,6 +927,7 @@ class SettingsWindow:
         self.win.deiconify()
         self.win.lift()
         self.win.focus_force()
+        self.win.after_idle(lambda: winapi.set_dark_titlebar(self.win))
         self._refresh_ai_state()
         self.shown = True
         self.status.config(text='')

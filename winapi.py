@@ -67,6 +67,24 @@ SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN = 76, 77
 SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN = 78, 79
 
 
+def set_dark_titlebar(window):
+    """يطلب من DWM عرض إطار النافذة بلون داكن ليتناسق مع الواجهة."""
+    if not IS_WIN:
+        return False
+    try:
+        hwnd = window.winfo_id()
+        value = ctypes.c_int(1)
+        dwm = ctypes.windll.dwmapi.DwmSetWindowAttribute
+        dwm.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+        dwm.restype = wintypes.HRESULT
+        for attribute in (20, 19):
+            if dwm(hwnd, attribute, ctypes.byref(value), ctypes.sizeof(value)) == 0:
+                return True
+    except Exception:
+        pass
+    return False
+
+
 def set_dpi_aware():
     """وعي DPI لكل شاشة (Per-Monitor V2) مع بدائل للإصدارات الأقدم."""
     if not IS_WIN:

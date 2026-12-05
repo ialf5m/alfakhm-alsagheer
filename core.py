@@ -7,7 +7,7 @@ import datetime
 APP_NAME = 'الفخم الصغير'
 APP_NAME_EN = 'Alfakhm AlSagheer'
 APP_ID = 'AlfakhmAlSagheer'
-VERSION = '4.7.0'
+VERSION = '4.7.1'
 DEV = 'Alf5mDev'
 WALK_COUNT = 26
 WALK_CYCLE_SECONDS = 1.04
@@ -24,12 +24,13 @@ else:
 LOG_PATH = os.path.join(DATA_DIR, 'error.log')
 LOG_MAX = 512 * 1024
 
-# لوحة الألوان
+# لوحة زمردية مع درجات فضية للنصوص والحدود.
 KEY = '#010203'
-BG, BG2, BG3 = '#0e1512', '#16231d', '#1d2f27'
-GREEN, GREEN_L, GREEN_D = '#22c55e', '#4ade80', '#15803d'
-AMBER, RED = '#fbbf24', '#f87171'
-TXT, MUTED, BORDER = '#ffffff', '#8a9a92', '#274238'
+BG, BG2, BG3 = '#0b1210', '#121c19', '#1a2924'
+GREEN, GREEN_L, GREEN_D = '#12a875', '#58d6a5', '#0d7350'
+AMBER, RED = '#f0c674', '#ef8585'
+TXT, MUTED, BORDER = '#edf4f1', '#a3b2ac', '#2b4039'
+SILVER = '#c7d2ce'
 FONT = 'Segoe UI'
 
 # مسارات الملفات

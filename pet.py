@@ -424,6 +424,7 @@ class Panel:
         except Exception:
             pass
         w.protocol('WM_DELETE_WINDOW', self.hide)
+        w.after_idle(lambda: winapi.set_dark_titlebar(w))
 
         head = tk.Frame(w, bg=BG2)
         head.pack(fill='x', padx=12, pady=12)
@@ -453,9 +454,11 @@ class Panel:
                            cursor='arrow')
         self.log.pack(padx=12, pady=(0, 8), fill='both', expand=True)
         self.log.tag_configure('me', justify='right', foreground=GREEN_L,
-                               spacing1=6, spacing3=10)
+                               background=BG3, lmargin1=10, rmargin=10,
+                               spacing1=9, spacing3=11)
         self.log.tag_configure('bot', justify='right', foreground=TXT,
-                               spacing1=6, spacing3=10)
+                               background=BG2, lmargin1=10, rmargin=10,
+                               spacing1=9, spacing3=11)
         self.log.tag_configure('sys', justify='center', foreground=MUTED,
                                spacing1=8, spacing3=8)
         self.log.tag_configure('err', justify='right', foreground=RED,
@@ -463,18 +466,17 @@ class Panel:
 
         quick = tk.Frame(w, bg=BG)
         quick.pack(fill='x', padx=12, pady=(0, 6))
-        for label, cmd in (('مساعدة', 'مساعدة'), ('خطط لي', 'خطط لي'),
-                           ('حلّل جلستي', 'حلل جلستي'), ('وضع صارم', 'فعّل الوضع الصارم')):
-            tk.Button(quick, text=label, command=lambda c=cmd: self.run(c),
+        quick_actions = (('مخططي الدراسي', pet.open_planner),
+                         ('خطط لي', lambda: self.run('خطط لي')),
+                         ('ابدأ التركيز', lambda: self.run('مؤقت')))
+        for index, (label, action) in enumerate(quick_actions):
+            quick.grid_columnconfigure(index, weight=1, uniform='quick-action')
+            tk.Button(quick, text=label, command=action,
                       bg=BG3, fg=GREEN_L, activebackground=GREEN_D,
                       activeforeground='white', relief='flat', bd=0,
-                      padx=10, pady=5, font=(FONT, 9, 'bold'),
-                      cursor='hand2').pack(side='right', padx=2)
-        tk.Button(quick, text='المهام والتقويم', command=pet.open_planner,
-                  bg=BG3, fg=GREEN_L, activebackground=GREEN_D,
-                  activeforeground='white', relief='flat', bd=0,
-                  padx=10, pady=5, font=(FONT, 9, 'bold'),
-                  cursor='hand2').pack(side='right', padx=2)
+                      padx=8, pady=8, font=(FONT, 9, 'bold'),
+                      cursor='hand2', highlightthickness=0).grid(
+                          row=0, column=index, sticky='ew', padx=4)
 
         row = tk.Frame(w, bg=BG)
         row.pack(fill='x', padx=12, pady=(0, 4))
@@ -591,7 +593,7 @@ class Panel:
         p = self.pet
         p.bubble.hide()
         self.win.update_idletasks()
-        w, h = 520, 640
+        w, h = 540, 650
         area = winapi.monitor_work_area(int(p.x), int(p.y), default=(0, 0, p.sw, p.sh))
         x = int(p.x + p.PW + 12)
         if x + w > area[2]:
@@ -798,6 +800,8 @@ class Pet:
         self.settings.show()
 
     def open_planner(self):
+        self.bubble.hide()
+        self.panel.hide()
         if self.planner_window is not None:
             try:
                 self.planner_window.show()
